@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>감기 vs 독감 자가 진단 체크리스트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body { font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .btn-select { transition: all 0.2s; }
+        .btn-select:active { transform: scale(0.98); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-100" id="app">
+        
+        <!-- 헤더 -->
+        <header class="bg-blue-600 p-6 text-white text-center">
+            <h1 class="text-2xl font-bold mb-2">감기 vs 독감 체크리스트</h1>
+            <p class="text-blue-100 text-sm opacity-90">증상으로 알아보는 자가 진단</p>
+        </header>
+
+        <!-- 메인 콘텐츠 영역 -->
+        <main class="p-6">
+            
+            <!-- 시작 화면 -->
+            <div id="start-screen" class="text-center py-4 fade-in">
+                <div class="mb-6 flex justify-center">
+                    <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center text-blue-600">
+                        <i data-lucide="stethoscope" class="w-10 h-10"></i>
+                    </div>
+                </div>
+                <h2 class="text-xl font-bold mb-3">내 증상은 감기일까, 독감일까?</h2>
+                <p class="text-slate-500 mb-8 leading-relaxed">
+                    증상 시작 시점, 열의 양상, 몸살 여부 등을 체크하여
+                    독감 가능성을 확인해보세요.
+                </p>
+                <button onclick="startChecklist()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl text-lg shadow-lg shadow-blue-200 transition-colors">
+                    자가 진단 시작하기
+                </button>
+                <p class="mt-4 text-xs text-slate-400">※ 본 결과는 의학적 참고용이며 진단을 대체하지 않습니다.</p>
+            </div>
+
+            <!-- 질문 화면 (초기엔 숨김) -->
+            <div id="question-screen" class="hidden fade-in">
+                <div class="flex justify-between items-center mb-6">
+                    <span class="text-sm font-medium text-slate-500">질문 <span id="current-step">1</span> / <span id="total-steps">7</span></span>
+                    <div class="w-1/2 bg-slate-200 rounded-full h-2">
+                        <div id="progress-bar" class="bg-blue-600 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <h3 id="question-title" class="text-xl font-bold mb-6 min-h-[3.5rem] flex items-center">
+                    질문 내용이 여기에 표시됩니다.
+                </h3>
+
+                <div class="space-y-4">
+                    <!-- 버튼 A -->
+                    <button onclick="selectAnswer(0)" class="btn-select w-full p-5 text-left border-2 border-slate-100 rounded-xl hover:border-blue-400 hover:bg-blue-50 group transition-colors">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 mt-1 w-5 h-5 rounded-full border-2 border-slate-300 group-hover:border-blue-500 mr-3"></div>
+                            <span id="answer-a" class="text-slate-700 font-medium text-lg leading-snug">답변 A 내용</span>
+                        </div>
+                    </button>
+
+                    <!-- 버튼 B -->
+                    <button onclick="selectAnswer(1)" class="btn-select w-full p-5 text-left border-2 border-slate-100 rounded-xl hover:border-red-400 hover:bg-red-50 group transition-colors">
+                        <div class="flex items-start">
+                            <div class="flex-shrink-0 mt-1 w-5 h-5 rounded-full border-2 border-slate-300 group-hover:border-red-500 mr-3"></div>
+                            <span id="answer-b" class="text-slate-700 font-medium text-lg leading-snug">답변 B 내용</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 결과 화면 (초기엔 숨김) -->
+            <div id="result-screen" class="hidden fade-in text-center">
+                <div id="result-icon-container" class="mb-6 flex justify-center">
+                    <!-- 아이콘 동적 삽입 -->
+                </div>
+                
+                <h2 class="text-2xl font-bold mb-2 text-slate-800" id="result-title">결과 제목</h2>
+                <div class="inline-block px-3 py-1 bg-slate-100 rounded-full text-slate-600 text-sm font-medium mb-6">
+                    독감 의심 점수: <span id="result-score" class="text-blue-600 font-bold">0</span>점
+                </div>
+
+                <!-- 고위험군 경고 메시지 (조건부 표시) -->
+                <div id="high-risk-alert" class="hidden mb-4 bg-orange-50 border border-orange-200 rounded-lg p-3 text-left">
+                    <p class="text-sm text-orange-800 font-bold flex items-center">
+                        <i data-lucide="alert-circle" class="w-4 h-4 mr-2"></i>
+                        고위험군 주의
+                    </p>
+                    <p class="text-xs text-orange-700 mt-1">
+                        면역력이 약한 상태이시므로 점수가 낮아도 증상이 지속되면 즉시 진료를 받으세요.
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 rounded-xl p-5 text-left border border-slate-200 mb-6">
+                    <p id="result-desc" class="text-slate-700 leading-relaxed font-medium">
+                        결과 설명 텍스트
+                    </p>
+                </div>
+
+                <!-- 응급 신호 경고 박스 -->
+                <div class="bg-red-50 border border-red-100 rounded-xl p-4 text-left mb-6">
+                    <div class="flex items-center mb-2 text-red-600 font-bold">
+                        <i data-lucide="siren" class="w-5 h-5 mr-2"></i>
+                        <span>즉시 병원에 가세요!</span>
+                    </div>
+                    <p class="text-sm text-red-700 leading-snug">
+                        점수와 관계없이 <strong>호흡곤란, 가슴 통증, 의식 저하, 심한 탈수</strong>가 있다면 지체 없이 응급실로 가야 합니다.
+                    </p>
+                </div>
+
+                <button onclick="restartChecklist()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-4 rounded-xl transition-colors">
+                    다시 검사하기
+                </button>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // 아이콘 초기화
+        lucide.createIcons();
+
+        // 질문 데이터
+        const questions = [
+            {
+                category: "증상 진행 속도",
+                q: "증상이 어떻게 시작되었나요?",
+                a: "최근 1주일 내 서서히 코막힘·기침이 시작됨",
+                b: "하루 사이에 갑자기 고열·오한·몸살이 시작됨",
+                type: "score"
+            },
+            {
+                category: "체온 및 열",
+                q: "열이 얼마나 나나요?",
+                a: "37.5℃ 이하 미열이거나 열은 거의 없음",
+                b: "38℃ 이상 고열이 2~3일 이상 지속됨",
+                type: "score"
+            },
+            {
+                category: "통증 양상",
+                q: "몸이 얼마나 아픈가요?",
+                a: "콧물, 목 통증 위주이고 몸살은 가벼움",
+                b: "누가 때린 듯한 심한 전신 근육통과 두통",
+                type: "score"
+            },
+            {
+                category: "호흡기 증상",
+                q: "기침과 호흡기 증상은 어떤가요?",
+                a: "재채기, 콧물, 코막힘이 주된 증상",
+                b: "마른 기침이 심하고 가슴이 답답함",
+                type: "score"
+            },
+            {
+                category: "전신 상태",
+                q: "일상 생활이 가능한가요?",
+                a: "피곤하지만 출근/등교 등 활동은 가능함",
+                b: "기운이 하나도 없어 꼼짝 못 하고 누워만 있음",
+                type: "score"
+            },
+            {
+                category: "유행 시기",
+                q: "현재 시기와 주변 환경은?",
+                a: "주변에 독감 환자가 별로 없음",
+                b: "겨울철(10월~4월)이며 주변에 독감 환자가 있음",
+                type: "score"
+            },
+            {
+                category: "위험군 확인",
+                q: "본인이 고위험군에 해당하나요?", 
+                sub: "(65세 이상, 임신부, 영유아, 기저질환자)",
+                a: "아니요, 해당하지 않습니다.",
+                b: "네, 고위험군에 해당합니다.",
+                type: "risk" // 점수엔 포함 안되고 플래그만 설정
+            }
+        ];
+
+        let currentStep = 0;
+        let fluScore = 0;
+        let isHighRisk = false;
+
+        // 화면 요소
+        const startScreen = document.getElementById('start-screen');
+        const questionScreen = document.getElementById('question-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const currentStepEl = document.getElementById('current-step');
+        const totalStepsEl = document.getElementById('total-steps');
+        const progressBar = document.getElementById('progress-bar');
+        
+        const questionTitle = document.getElementById('question-title');
+        const answerA = document.getElementById('answer-a');
+        const answerB = document.getElementById('answer-b');
+        const highRiskAlert = document.getElementById('high-risk-alert');
+
+        // 시작 함수
+        function startChecklist() {
+            currentStep = 0;
+            fluScore = 0;
+            isHighRisk = false;
+            totalStepsEl.innerText = questions.length;
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            questionScreen.classList.remove('hidden');
+            renderQuestion();
+        }
+
+        // 질문 렌더링
+        function renderQuestion() {
+            const q = questions[currentStep];
+            currentStepEl.innerText = currentStep + 1;
+            
+            // 프로그래스 바 업데이트
+            const progress = ((currentStep) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // 질문 텍스트 구성 (부제 포함)
+            if (q.sub) {
+                questionTitle.innerHTML = `${q.q}<br><span class="text-sm font-normal text-slate-500">${q.sub}</span>`;
+            } else {
+                questionTitle.innerText = q.q;
+            }
+            
+            answerA.innerText = q.a; 
+            answerB.innerText = q.b; 
+        }
+
+        // 답변 선택 처리
+        function selectAnswer(choiceIndex) {
+            const q = questions[currentStep];
+
+            if (q.type === 'score') {
+                // choiceIndex 1 (B번)이 독감 쪽
+                if (choiceIndex === 1) fluScore++;
+            } else if (q.type === 'risk') {
+                // choiceIndex 1 (B번)이 고위험군
+                if (choiceIndex === 1) isHighRisk = true;
+            }
+
+            currentStep++;
+            if (currentStep < questions.length) {
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        // 결과 보여주기
+        function showResult() {
+            questionScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            
+            // 프로그래스 바 100%
+            progressBar.style.width = '100%';
+
+            const resultScoreEl = document.getElementById('result-score');
+            const resultTitleEl = document.getElementById('result-title');
+            const resultDescEl = document.getElementById('result-desc');
+            const resultIconContainer = document.getElementById('result-icon-container');
+
+            resultScoreEl.innerText = fluScore;
+
+            // 고위험군 알림 표시 여부
+            if (isHighRisk) {
+                highRiskAlert.classList.remove('hidden');
+            } else {
+                highRiskAlert.classList.add('hidden');
+            }
+
+            let iconHtml = '';
+            
+            if (fluScore <= 2) {
+                // 감기 가능성 높음
+                resultTitleEl.innerText = "일반 감기일 가능성이 높아요";
+                resultTitleEl.className = "text-2xl font-bold mb-2 text-green-600";
+                
+                let desc = "독감보다는 <strong>일반 감기(상기도 감염)</strong> 증상에 가깝습니다.<br>충분한 휴식과 수분 섭취를 해주세요.";
+                if (isHighRisk) {
+                    desc += "<br><br><span class='text-orange-600 font-bold'>※ 단, 고위험군이시므로 열이 오르거나 컨디션이 급격히 나빠지면 지체 없이 병원에 가셔야 합니다.</span>";
+                }
+                resultDescEl.innerHTML = desc;
+                
+                iconHtml = `<div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center text-green-600"><i data-lucide="smile" class="w-10 h-10"></i></div>`;
+            } else if (fluScore <= 4) {
+                // 독감 의심
+                resultTitleEl.innerText = "독감이 의심됩니다";
+                resultTitleEl.className = "text-2xl font-bold mb-2 text-orange-500";
+                
+                let desc = "독감 가능성이 있는 단계입니다.<br>특히 <strong>고열과 심한 몸살</strong>이 동반된다면<br>24시간 이내에 병원에서 검사를 받는 것이 좋습니다.";
+                if (isHighRisk) {
+                    desc += "<br><br><span class='text-red-600 font-bold'>※ 고위험군은 합병증 위험이 크므로, 증상 발생 48시간 이내에 항바이러스제 투여를 상담받으세요.</span>";
+                }
+                resultDescEl.innerHTML = desc;
+
+                iconHtml = `<div class="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center text-orange-500"><i data-lucide="thermometer" class="w-10 h-10"></i></div>`;
+            } else {
+                // 독감 매우 유력
+                resultTitleEl.innerText = "독감일 확률이 매우 높습니다";
+                resultTitleEl.className = "text-2xl font-bold mb-2 text-red-600";
+                
+                let desc = "전형적인 독감 증상을 보이고 있습니다.<br><strong>즉시 의료기관을 방문</strong>하여 검사를 받고,<br>필요 시 48시간 내에 항바이러스제를 복용하세요.";
+                if (isHighRisk) {
+                    desc += "<br><br><span class='text-red-600 font-bold bg-red-50 p-1 rounded'>※ 고위험군은 폐렴 등 중증 합병증으로 이어질 수 있어 즉각적인 조치가 필수입니다.</span>";
+                }
+                resultDescEl.innerHTML = desc;
+
+                iconHtml = `<div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center text-red-600"><i data-lucide="ambulance" class="w-10 h-10"></i></div>`;
+            }
+
+            resultIconContainer.innerHTML = iconHtml;
+            lucide.createIcons(); // 아이콘 다시 렌더링
+        }
+
+        function restartChecklist() {
+            startChecklist();
+        }
+    </script>
+</body>
+</html>
